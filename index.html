@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#176b45">
+  <title>FOURTEB Model Nursery and Primary School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="public-gate" id="publicGate">
+    <div class="gate-brand"><div class="brand-mark">F</div><div><strong>FOURTEB</strong><span>MODEL NURSERY &amp; PRIMARY</span></div></div>
+    <section class="gate-card">
+      <div class="gate-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-symbol">F</div><div class="gate-art-copy"><span>LEARN • GROW • EXCEL</span><h1>Building bright<br>futures together.</h1><p>A welcoming, organised school community starts here.</p></div><div class="art-bottom">FOURTEB MODEL NURSERY AND PRIMARY SCHOOL</div></div>
+      <div class="gate-content"><span class="eyebrow">FOURTEB SCHOOL PORTAL</span><h2>Welcome to<br><em>your school workspace.</em></h2><p>Sign in with your authorised staff account to manage students, attendance and school records.</p><button class="btn btn-primary gate-login-btn" id="openLoginBtn" type="button">Staff sign in <span>→</span></button><small>Secure access for authorised school staff only.</small></div>
+    </section>
+    <footer class="gate-footer">© <span id="gateYear"></span> FOURTEB Model Nursery and Primary School</footer>
+  </main>
+
+  <div class="login-overlay" id="loginOverlay" hidden>
+    <div class="login-overlay-head"><span>FOURTEB STAFF ACCESS</span><button class="text-btn" id="backToGate" type="button">← Back</button></div>
+    <div class="login-screen" id="loginScreen">
+      <div class="login-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-symbol">F</div><div class="art-caption"><span>LEARN • GROW • EXCEL</span><h2>Building bright<br>futures together.</h2><p>A welcoming, organised school community starts here.</p></div><div class="art-bottom">FOURTEB MODEL NURSERY AND PRIMARY SCHOOL</div></div>
+      <div class="login-panel">
+        <div class="mobile-brand"><div class="brand-mark">F</div><b>FOURTEB</b></div>
+        <span class="eyebrow">WELCOME BACK</span><h1>Sign in to your<br><em>school portal.</em></h1><p class="muted">Use your authorised staff account to continue.</p>
+        <form id="loginForm" class="form-stack">
+          <label>Email address<input type="email" id="loginEmail" placeholder="name@school.com" autocomplete="username" required></label>
+          <label>Password<div class="password-wrap"><input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required><button type="button" id="togglePassword">Show</button></div></label>
+          <button class="btn btn-primary btn-full" type="submit">Sign in <span>→</span></button><p class="form-message" id="loginMessage" role="status"></p>
+        </form>
+        <div class="login-foot">Need access? Contact your school administrator.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">F</div>
+        <div class="brand-copy"><strong>FOURTEB</strong><span>MODEL NURSERY & PRIMARY</span></div>
+      </div>
+      <div class="school-label">SCHOOL MANAGEMENT</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-link active" data-view="overview"><span class="nav-icon">▦</span>Overview</button>
+        <button class="nav-link" data-view="students"><span class="nav-icon">♙</span>Students</button>
+        <button class="nav-link" data-view="staff"><span class="nav-icon">♧</span>Staff</button>
+        <button class="nav-link" data-view="classes"><span class="nav-icon">▤</span>Classes</button>
+        <button class="nav-link" data-view="guardians"><span class="nav-icon">♡</span>Guardians</button>
+        <button class="nav-link" data-view="attendance"><span class="nav-icon">✓</span>Attendance</button>
+        <button class="nav-link" data-view="sessions"><span class="nav-icon">◷</span>Academic sessions</button>
+        <button class="nav-link" data-view="api"><span class="nav-icon">⌘</span>API explorer</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="secure-note"><span class="secure-dot"></span><div><b>Secure workspace</b><small>Authorised access only</small></div></div>
+        <button class="logout-btn" id="logoutBtn" hidden>Sign out <span>↗</span></button>
+        <div class="sidebar-foot">FOURTEB • SCHOOL PORTAL<br><span>Backend-connected workspace</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
+        <div class="breadcrumb"><span>FOURTEB</span><i>/</i><b id="crumb">Overview</b></div>
+        <div class="top-actions">
+          <span class="connection-pill" id="connectionStatus"><i></i> API not checked</span>
+          <button class="user-chip" id="userChip"><span class="avatar">A</span><span id="userLabel">Not signed in</span></button>
+        </div>
+      </header>
+
+      <section class="content-wrap">
+        <div id="workspace" hidden>
+          <div class="page-heading">
+            <div><span class="eyebrow" id="pageEyebrow">SCHOOL OVERVIEW</span><h1 id="pageTitle">Good day <span class="heading-leaf">✦</span></h1><p id="pageDescription">Here is what is happening across your school today.</p></div>
+            <div class="heading-actions"><button class="btn btn-light" id="refreshBtn">↻ Refresh</button><button class="btn btn-primary" id="primaryAction">＋ New student</button></div>
+          </div>
+          <div id="viewContent"></div>
+        </div>
+      </section>
+      <footer class="main-footer"><span>© <span id="year"></span> FOURTEB Model Nursery and Primary School</span><span>Growing minds. Shaping tomorrow.</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><div><span class="eyebrow">FOURTEB WORKSPACE</span><h2 id="modalTitle">Create record</h2></div><button class="icon-btn" id="closeModal" aria-label="Close">×</button></div>
+      <div id="modalBody"></div>
+    </section>
+  </div>
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
