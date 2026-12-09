@@ -209,12 +209,57 @@ if(action==="attendance-lookup")return formModal("Find student attendance",[fiel
 if(action==="class-attendance")return formModal("Class attendance",[field("Class name","className","select",true,{options:["Creche","Nursery 1","Nursery 2","Primary 1","Primary 2","Primary 3","Primary 4","Primary 5"]}),field("Date","date","date",false)],"Get attendance",async fd=>{const q=new URLSearchParams(Object.fromEntries(fd));const d=await api(`/attendance/class?${q}`);showResultModal("Class attendance",d);});
 if(action==="class-students"){const d=await api(`/classes/${encodeURIComponent(extra)}/students`);const payload=d.data??d;showClassRegister(extra,payload);return;}
 if(action==="class-student-profile"){const d=await api(`/students/${id}`);showClassStudentProfile(d.data??d);return;}
-if(action==="guardian-students"){const d=await api(`/guardians/${id}/students`);showResultModal("Linked students",d);return;}
+if(action==="guardian-students"){await openGuardianStudents(id);return;}
 if(action==="view-student"){const d=await api(`/students/${id}`);showClassStudentProfile(d.data??d);return;}
 if(action==="edit-student"||action==="edit-staff"||action==="edit-guardian"||action==="edit-session"){const path=({ "edit-student":"/students/","edit-staff":"/staff/","edit-guardian":"/guardians/","edit-session":"/academic-sessions/"})[action];const d=await api(path+id);const item=d.data||d;const keys=action==="edit-student"?["firstName","lastName","otherNames","gender","dateOfBirth","currentClass","guardianName","guardianPhone","guardianEmail"]:action==="edit-staff"?["firstName","lastName","email","phone","role"]:action==="edit-guardian"?["firstName","lastName","phone","email","relationship","address"]:["name","startDate","endDate"];const f=keys.map(k=>field(k.replace(/[A-Z]/g,m=>" "+m.toLowerCase()).replace(/^./,m=>m.toUpperCase()),k,k.toLowerCase().includes("date")?"date":"text",false));return formModal("Update record",f,"Save changes",async fd=>{const body=Object.fromEntries([...fd].filter(([k,v])=>v!==""));await api(path+id,{method:"PUT",body:JSON.stringify(body)});toast("Record updated");renderView(state.view);});}
 const routes={"deactivate-student":["/students/"+id+"/deactivate","PATCH"],"reactivate-student":["/students/"+id+"/reactivate","PATCH"],"deactivate-staff":["/staff/"+id,"DELETE"],"reactivate-staff":["/staff/"+id+"/reactivate","PATCH"],"deactivate-session":["/academic-sessions/"+id+"/deactivate","PATCH"],"reactivate-session":["/academic-sessions/"+id+"/reactivate","PATCH"],"set-current":["/academic-sessions/"+id+"/set-current","PATCH"]};
 if(routes[action]){if(!confirm("Are you sure you want to perform this action?"))return;await api(routes[action][0],{method:routes[action][1]});toast("Action completed");renderView(state.view);}
 }catch(e){toast(e.message,true);}}
+
+function unwrapList(payload, keys=[]){
+  if(Array.isArray(payload)) return payload;
+  for(const key of keys){ if(Array.isArray(payload?.[key])) return payload[key]; }
+  if(Array.isArray(payload?.data)) return payload.data;
+  for(const key of keys){ if(Array.isArray(payload?.data?.[key])) return payload.data[key]; }
+  return [];
+}
+function studentIdOf(student){return student?._id||student?.studentId?._id||student?.studentId||student?.id||"";}
+function linkedStudentName(student){return fullName(student)||student?.name||"Student";}
+function guardianLinkedMarkup(guardian,linked,allStudents){
+  const linkedIds=new Set(linked.map(studentIdOf).filter(Boolean));
+  const available=allStudents.filter(s=>{const sid=studentIdOf(s);return sid&&!linkedIds.has(sid);});
+  return `<div class="guardian-link-content">
+    <div class="guardian-linked-list">${linked.length?linked.map(s=>`<div class="guardian-linked-row"><div class="guardian-linked-student"><span class="guardian-student-avatar">${escapeHtml(linkedStudentName(s).charAt(0).toUpperCase())}</span><div><strong>${escapeHtml(linkedStudentName(s))}</strong><small>${escapeHtml(s.currentClass||s.className||"Class not set")}${s.admissionNumber?` · ${escapeHtml(s.admissionNumber)}`:""}</small></div></div><button class="btn btn-unlink btn-small" data-unlink-student="${escapeHtml(studentIdOf(s))}">Unlink</button></div>`).join(""):`<div class="guardian-no-linked">No students are linked to this guardian yet.</div>`}</div>
+    <form id="guardianLinkForm" class="guardian-link-form"><select name="studentId" aria-label="Select a student to link" required><option value="">Select a student to link...</option>${available.map(s=>`<option value="${escapeHtml(studentIdOf(s))}">${escapeHtml(linkedStudentName(s))} (${escapeHtml(s.currentClass||s.className||"No class")})</option>`).join("")}</select><button class="btn btn-primary" type="submit" ${available.length?"":"disabled"}>Link</button></form>
+    ${!available.length?`<p class="guardian-link-note">${allStudents.length?"All registered students are already linked to this guardian.":"No students are available. Register a student first."}</p>`:""}
+  </div>`;
+}
+async function openGuardianStudents(guardianId){
+  const guardian=(state.cache.guardians||[]).find(g=>String(g._id)===String(guardianId));
+  const guardianName=guardian?fullName(guardian):"this guardian";
+  openModal(`Students of ${guardianName}`,`<div class="guardian-link-loading">Loading linked students…</div>`,async()=>{});
+  async function refresh(){
+    const [linkedResponse,studentResponse]=await Promise.all([api(`/guardians/${guardianId}/students`),api("/students")]);
+    const linked=unwrapList(linkedResponse,["students","data"]);
+    const allStudents=unwrapList(studentResponse,["students","data"]);
+    const body=$("#modalBody");
+    body.innerHTML=guardianLinkedMarkup(guardian||{},linked,allStudents);
+    $("#guardianLinkForm")?.addEventListener("submit",async e=>{
+      e.preventDefault();const studentId=new FormData(e.currentTarget).get("studentId");if(!studentId)return;
+      const submit=e.currentTarget.querySelector("button[type=submit]");submit.disabled=true;submit.textContent="Linking…";
+      try{await api("/guardians/link-student",{method:"POST",body:JSON.stringify({guardianId,studentId})});toast("Student linked successfully");await refresh();}
+      catch(err){toast(err.message,true);submit.disabled=false;submit.textContent="Link";}
+    });
+    $$('[data-unlink-student]',body).forEach(button=>button.addEventListener("click",async()=>{
+      const studentId=button.dataset.unlinkStudent;if(!studentId||!confirm("Unlink this student from the guardian?"))return;
+      button.disabled=true;button.textContent="Unlinking…";
+      try{await api("/guardians/unlink-student",{method:"DELETE",body:JSON.stringify({guardianId,studentId})});toast("Student unlinked");await refresh();}
+      catch(err){toast(err.message,true);button.disabled=false;button.textContent="Unlink";}
+    }));
+  }
+  try{await refresh();}catch(err){$("#modalBody").innerHTML=`<div class="guardian-no-linked">Could not load linked students: ${escapeHtml(err.message)}</div>`;}
+}
+
 function showResultModal(title,data){openModal(title,`<pre class="response-box">${escapeHtml(JSON.stringify(data,null,2))}</pre><div class="modal-actions"><button class="btn btn-primary" id="doneModal">Close</button></div>`,async()=>{});$("#doneModal").onclick=()=>$("#modalBackdrop").hidden=true;}
 
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const msg=$("#loginMessage");msg.textContent="Signing in…";try{const result=await api("/auth/login",{method:"POST",body:JSON.stringify({email:$("#loginEmail").value,password:$("#loginPassword").value})});const data=result.data||result;state.token=result.token||data.token||result.accessToken||data.accessToken||result.jwt||data.jwt;if(!state.token)throw new Error("Login response did not include a token. Check the backend login response format.");localStorage.setItem("fourteb_token",state.token);localStorage.setItem("fourteb_user",JSON.stringify(data.user||data.staff||data));setSignedIn(data.user||data.staff||data);toast("Welcome to FOURTEB");}catch(err){msg.textContent=err.message;setConnection(false,"Sign-in failed");}});
